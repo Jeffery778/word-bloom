@@ -1,0 +1,1096 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Word Bloom — Grow-a-Word Garden Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,900&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef7ec;
+    --bg2:#d9edcf;
+    --card:#ffffff;
+    --ink:#14301f;
+    --muted:#5c7263;
+    --line:#d3e4cf;
+    --teal:#14713f;
+    --teal-dark:#0b4f2b;
+    --teal-light:#e2f3df;
+    --yellow:#ffc526;
+    --yellow-dark:#e0a400;
+    --sun:#ff9d1c;
+    --coral:#ff5a3c;
+    --coral-dark:#d63e26;
+    --pink:#e75480;
+    --pink-light:#fde7ef;
+    --tile:#14301f;
+    --tile-ink:#fff;
+    --shadow:0 18px 40px rgba(20,113,63,.16);
+    --radius:20px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1d12;
+      --bg2:#122619;
+      --card:#17301f;
+      --ink:#edfdf0;
+      --muted:#aacbb0;
+      --line:#2c4a34;
+      --teal:#3ecf7f;
+      --teal-dark:#8ff0b8;
+      --teal-light:#1d3d28;
+      --pink-light:#3d2230;
+      --tile:#edfdf0;
+      --tile-ink:#14301f;
+      --shadow:0 18px 40px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    background:
+      radial-gradient(700px 380px at 12% -5%, rgba(255,197,38,.30), transparent 60%),
+      radial-gradient(760px 460px at 96% 0%, rgba(231,84,128,.14), transparent 60%),
+      radial-gradient(800px 500px at 50% 110%, rgba(20,113,63,.16), transparent 60%),
+      linear-gradient(180deg,var(--bg),var(--bg2));
+    color:var(--ink);
+    min-height:100vh;
+  }
+  button{font-family:inherit;cursor:pointer;min-height:44px}
+  .wrap{max-width:800px;margin:0 auto;padding:18px 16px 44px}
+
+  /* ---------- Title ---------- */
+  .hero{text-align:center;padding:6px 4px 2px}
+  .hero .flower-row{font-size:30px;letter-spacing:8px;line-height:1}
+  .hero h1{
+    font-family:"Bricolage Grotesque",sans-serif;
+    font-size:clamp(44px,9vw,72px);line-height:.92;letter-spacing:-.03em;margin:8px 0 6px;
+  }
+  .hero h1 em{font-style:normal;background:var(--yellow);padding:0 12px;border-radius:12px;box-decoration-break:clone;-webkit-box-decoration-break:clone;color:#1a1400;white-space:nowrap}
+  .hero .tag{font-size:clamp(15px,2.6vw,18px);font-weight:700;color:var(--teal);margin:0}
+
+  /* ---------- Stats ---------- */
+  .stats{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin:16px 0 12px}
+  .stat{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;box-shadow:0 2px 0 var(--line)}
+  .stat label{display:block;font-size:10px;font-weight:900;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+  .stat strong{display:block;font-family:"IBM Plex Mono",monospace;font-size:23px;line-height:1.1;margin-top:2px}
+  .stat strong.small{font-size:16px;padding-top:4px}
+  .stat.sun strong{color:var(--sun)}
+  @media(max-width:560px){.stats{grid-template-columns:1fr 1fr}.stat strong{font-size:20px}}
+
+  /* ---------- Rules ---------- */
+  .rules{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);box-shadow:0 2px 0 var(--line);padding:14px 16px;margin-bottom:14px}
+  .rules-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:640px){.rules-grid{grid-template-columns:1fr}}
+  .rule{display:flex;gap:10px;align-items:flex-start}
+  .num{width:26px;height:26px;min-width:26px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:900;line-height:1;flex:none;margin-top:1px}
+  @media (prefers-color-scheme: dark){.num{color:#06281d}}
+  .rule p{margin:0;font-size:14px;line-height:1.45;font-weight:600}
+  .rule p b{color:var(--teal)}
+  .example{margin-top:12px;background:var(--teal-light);border-radius:12px;padding:9px 12px;font-family:"IBM Plex Mono",monospace;font-size:13.5px;font-weight:700;text-align:center;overflow-x:auto;white-space:nowrap}
+  .example .arr{color:var(--pink)}
+
+  /* ---------- Mode tabs ---------- */
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  @media(max-width:560px){.tabs{grid-template-columns:1fr}}
+  .tab{
+    border:2.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;
+    padding:12px 14px;text-align:left;display:flex;gap:12px;align-items:center;min-height:64px;
+  }
+  .tab .ticon{font-size:30px;line-height:1;flex:none}
+  .tab b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:18px;line-height:1.1}
+  .tab span{display:block;font-size:12.5px;color:var(--muted);font-weight:600;margin-top:2px}
+  .tab .tabtext{color:var(--ink)}
+  .tab.active{border-color:var(--teal);background:var(--teal-light);box-shadow:0 4px 0 var(--teal)}
+  .tab .newtag{background:var(--pink);color:#fff;font-size:10px;font-weight:900;letter-spacing:.08em;border-radius:999px;padding:2px 7px;vertical-align:2px;margin-left:6px;display:inline-block}
+
+  .card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .card-pad{padding:20px 22px 24px}
+  @media(max-width:560px){.card-pad{padding:16px 14px 20px}}
+
+  /* ---------- Timer ---------- */
+  .timer-wrap{padding:14px 22px 0}
+  @media(max-width:560px){.timer-wrap{padding:14px 14px 0}}
+  .timer-meta{display:flex;justify-content:space-between;align-items:baseline;font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:13px;color:var(--muted);margin-bottom:7px;gap:8px;flex-wrap:wrap}
+  .timer-meta .tval{font-size:16px;color:var(--ink)}
+  .timer-meta .tval.danger{color:var(--coral)}
+  .bar{height:12px;background:var(--teal-light);border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+  .bar-fill{height:100%;width:100%;background:linear-gradient(90deg,var(--teal),#43b968);border-radius:999px;transition:width .12s linear}
+  .bar-fill.danger{background:linear-gradient(90deg,var(--coral),#ff8a3c)}
+
+  /* ---------- Bloom board ---------- */
+  .growth{display:flex;align-items:flex-end;justify-content:center;gap:6px;margin:14px 0 2px;text-align:center}
+  .gstage{flex:1;max-width:110px;opacity:.32;filter:grayscale(.6);transition:all .3s}
+  .gstage .ge{font-size:30px;line-height:1.15}
+  .gstage .gl{font-size:10px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .gstage.on{opacity:1;filter:none;transform:scale(1.12)}
+  .gstage.on .gl{color:var(--teal)}
+  .gstage.done{opacity:.75;filter:none}
+  .chain{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:12px 0 2px;min-height:30px;align-items:center}
+  .chain .cw{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:14px;background:var(--teal-light);border:1.5px solid var(--line);border-radius:999px;padding:4px 11px}
+  .chain .cw.cur{background:var(--yellow);border-color:var(--yellow-dark);color:#1a1400}
+  .chain .arr{color:var(--pink);font-weight:900}
+
+  .board-label{text-align:center;font-size:11px;font-weight:900;letter-spacing:.15em;text-transform:uppercase;color:var(--teal);margin-top:14px}
+  .word-board{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px;margin:10px 0 4px;min-height:64px}
+  .wtile{
+    width:52px;height:58px;border-radius:13px;background:var(--tile);color:var(--tile-ink);
+    font-family:"Bricolage Grotesque",sans-serif;font-size:27px;font-weight:800;display:grid;place-items:center;
+    box-shadow:0 4px 0 rgba(0,0,0,.25);user-select:none;
+  }
+  @media(max-width:560px){.wtile{width:42px;height:50px;font-size:22px}}
+  .gap{
+    width:26px;height:44px;border-radius:999px;border:2px dashed var(--line);background:transparent;color:var(--muted);
+    font-size:17px;font-weight:900;display:grid;place-items:center;padding:0;min-height:44px;transition:all .15s;
+  }
+  .gap.ready{border-color:var(--pink);color:var(--pink);background:var(--pink-light);animation:pulse 1s infinite}
+  .gap.hinted{border-color:var(--sun);background:var(--yellow);color:#1a1400;transform:scale(1.2)}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+  .word-board.shake{animation:shake .4s}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+
+  .tray{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:10px 0 2px;min-height:60px}
+  .ltile{
+    width:54px;height:58px;border-radius:13px;border:none;background:var(--yellow);color:#1a1400;
+    font-family:"Bricolage Grotesque",sans-serif;font-size:26px;font-weight:800;padding:0;min-height:58px;
+    box-shadow:0 4px 0 var(--yellow-dark);transition:transform .1s;user-select:none;
+  }
+  .ltile:hover{transform:translateY(-3px) rotate(-1.5deg)}
+  .ltile.sel{background:var(--pink);color:#fff;box-shadow:0 4px 0 #b62c58;transform:translateY(-4px) scale(1.07)}
+  .ltile.hinted{outline:3.5px solid var(--sun);outline-offset:2px}
+  @media(max-width:560px){.ltile{width:46px;height:52px;font-size:23px;min-height:52px}}
+  .branch-note{text-align:center;font-size:13px;color:var(--muted);font-weight:600;margin-top:8px;min-height:18px}
+  .branch-note b{color:var(--pink)}
+
+  .feedback{text-align:center;min-height:28px;font-weight:900;font-size:16px;margin:10px 0 2px}
+  .feedback.good{color:var(--teal)}
+  .feedback.bad{color:var(--coral)}
+  .points-pop{position:relative;height:0;text-align:center}
+  .points-pop span{position:absolute;left:50%;transform:translateX(-50%);font-family:"IBM Plex Mono",monospace;font-weight:700;color:var(--teal);font-size:20px;animation:floatUp 1s ease-out forwards;pointer-events:none;white-space:nowrap}
+  @keyframes floatUp{0%{opacity:0;transform:translate(-50%,-14px) scale(.9)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-72px) scale(1.08)}}
+
+  .controls{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+  .btn-primary{
+    background:var(--teal);color:#fff;border:none;border-radius:999px;flex:1 1 180px;
+    padding:0 24px;font-size:16px;font-weight:900;min-height:54px;
+    box-shadow:0 5px 0 var(--teal-dark);transition:transform .08s, box-shadow .08s;
+  }
+  @media (prefers-color-scheme: dark){.btn-primary{color:#06281d}}
+  .btn-primary:active{transform:translateY(4px);box-shadow:0 1px 0 var(--teal-dark)}
+  .btn-yellow{background:var(--yellow);color:#1a1400;box-shadow:0 5px 0 var(--yellow-dark)}
+  .btn-yellow:active{box-shadow:0 1px 0 var(--yellow-dark)}
+  .btn-ghost{flex:1 1 auto;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:0 15px;font-weight:800;font-size:14px}
+  .btn-ghost:disabled{opacity:.45;cursor:not-allowed}
+  .top-actions{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+  .icon-btn{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:0 14px;font-weight:800;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+  .icon-btn:active{transform:translateY(1px)}
+  .kbd-hint{text-align:center;font-size:12px;color:var(--muted);margin-top:12px}
+  kbd{font-family:"IBM Plex Mono",monospace;font-size:11px;border:1.5px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 6px;background:var(--card)}
+
+  /* ---------- Scramble board ---------- */
+  .progress-dots{display:flex;gap:7px;justify-content:center;margin:14px 0 4px}
+  .dot{width:11px;height:11px;border-radius:50%;background:var(--line);border:2px solid transparent}
+  .dot.current{background:var(--yellow);border-color:var(--yellow-dark);transform:scale(1.25)}
+  .dot.done{background:var(--teal)}
+  .clue-box{text-align:center;margin:8px 0 4px}
+  .clue-label{font-size:11px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--teal)}
+  .clue{font-size:clamp(17px,3.4vw,21px);font-weight:700;line-height:1.35;margin:5px auto 0;max-width:520px}
+  .hint-reveal{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--muted);margin-top:6px;min-height:18px}
+  .hint-reveal b{color:var(--coral)}
+  .tiles{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0 6px;min-height:60px}
+  .tile{
+    width:52px;height:58px;border-radius:13px;border:none;background:var(--tile);color:var(--tile-ink);
+    font-family:"Bricolage Grotesque",sans-serif;font-size:26px;font-weight:800;
+    box-shadow:0 4px 0 rgba(0,0,0,.28);display:grid;place-items:center;padding:0;min-height:58px;
+    transition:transform .1s, opacity .15s;user-select:none;
+  }
+  .tile:hover{transform:translateY(-3px) rotate(-1deg)}
+  .tile.used{opacity:.18;pointer-events:none;transform:scale(.92);box-shadow:none}
+  .tile.locked{background:var(--teal);color:#fff;opacity:1}
+  @media(max-width:560px){.tile{width:44px;height:50px;font-size:22px;min-height:50px}}
+  .answer-label{text-align:center;font-size:11px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-top:12px}
+  .answer-slots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:9px 0 4px;min-height:58px}
+  .slot{
+    width:52px;height:58px;border-radius:13px;border:2.5px dashed var(--line);background:transparent;
+    font-family:"Bricolage Grotesque",sans-serif;font-size:26px;font-weight:800;color:var(--ink);
+    display:grid;place-items:center;padding:0;min-height:58px;
+  }
+  .slot.filled{border-style:solid;border-color:var(--teal);background:var(--teal-light);cursor:pointer}
+  .slot.locked{border-color:var(--teal);background:var(--teal);color:#fff;cursor:default}
+  @media(max-width:560px){.slot{width:44px;height:50px;font-size:22px;min-height:50px}}
+  .answer-slots.shake{animation:shake .4s}
+  .tiles.pop .tile:not(.used){animation:pop .35s}
+  @keyframes pop{0%{transform:scale(.6) rotate(-6deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+
+  /* ---------- Overlay ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(8,30,18,.62);backdrop-filter:blur(3px);display:none;place-items:center;padding:16px;z-index:50}
+  .overlay.show{display:grid}
+  .sheet{background:var(--card);border-radius:22px;max-width:440px;width:100%;padding:28px 24px;text-align:center;animation:bounceIn .3s ease;box-shadow:var(--shadow);border:1.5px solid var(--line)}
+  @keyframes bounceIn{0%{transform:scale(.85);opacity:0}60%{transform:scale(1.03)}100%{transform:scale(1);opacity:1}}
+  .sheet .big-emoji{font-size:48px;line-height:1}
+  .sheet h2{font-family:"Bricolage Grotesque",sans-serif;font-size:30px;margin:10px 0 6px;letter-spacing:-.02em}
+  .sheet p{color:var(--muted);line-height:1.5;margin:0 0 14px;font-size:15px}
+  .sheet .bonus{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:17px;color:var(--teal);margin-bottom:16px}
+  .end-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 20px;text-align:left}
+  .end-stats div{border:1.5px solid var(--line);border-radius:14px;padding:11px 13px}
+  .end-stats label{display:block;font-size:10px;font-weight:900;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+  .end-stats strong{font-family:"IBM Plex Mono",monospace;font-size:20px}
+  .rating{font-size:15px;font-weight:800;background:var(--teal-light);border-radius:12px;padding:11px;margin-bottom:18px;line-height:1.4}
+  .confetti{position:fixed;top:-12px;border-radius:3px;pointer-events:none;z-index:60;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.9}}
+  .hidden{display:none !important}
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.01ms !important;transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- TITLE -->
+  <div class="hero">
+    <div class="flower-row" aria-hidden="true">🌱 🌿 🌷 🌸</div>
+    <h1>Word <em>Bloom</em></h1>
+    <p class="tag">🌻 Grow-a-Word Garden — plant one letter at a time until your word blooms!</p>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats" aria-label="Game stats">
+    <div class="stat"><label>Score</label><strong id="scoreVal">0</strong></div>
+    <div class="stat"><label id="levelLabel">Garden</label><strong id="levelVal">1 / 5</strong></div>
+    <div class="stat sun"><label>Sun ☀️ for hints</label><strong id="sunVal">60</strong></div>
+    <div class="stat"><label>Best score</label><strong class="small" id="bestVal">0</strong></div>
+  </div>
+
+  <!-- RULES: 3 sentences -->
+  <div class="rules" aria-label="How to play">
+    <div class="rules-grid">
+      <div class="rule"><span class="num">1</span><p>Start from a tiny <b>seed word</b>. Pick a letter from the tray, then tap any <b>gap</b> in the word to plant it there.</p></div>
+      <div class="rule"><span class="num">2</span><p>Every step must make a <b>real word</b>. Each garden can <b>branch</b> many ways — your path to the flower is your own.</p></div>
+      <div class="rule"><span class="num">3</span><p>Grow to <b>6 letters before time runs out</b> to bloom 🌸. Earn ☀️ sun as you grow and spend it on hints.</p></div>
+    </div>
+    <div class="example">EXAMPLE&nbsp; AT <span class="arr">→</span> CAT <span class="arr">→</span> CART <span class="arr">→</span> CHART <span class="arr">→</span> CHARTS 🌸</div>
+  </div>
+
+  <!-- MODE TABS -->
+  <div class="tabs" role="tablist" aria-label="Game modes">
+    <button class="tab active" id="tabBloom" type="button" role="tab" aria-selected="true">
+      <span class="ticon">🌸</span>
+      <span class="tabtext"><b>Bloom Chain<span class="newtag">NEW</span></b><span>Grow a seed word into a flower</span></span>
+    </button>
+    <button class="tab" id="tabScramble" type="button" role="tab" aria-selected="false">
+      <span class="ticon">🔤</span>
+      <span class="tabtext"><b>Scramble Sprint</b><span>Unscramble the jumbled word, beat the clock</span></span>
+    </button>
+  </div>
+
+  <!-- ============ BLOOM MODE ============ -->
+  <section class="card" id="panelBloom">
+    <div class="timer-wrap">
+      <div class="timer-meta"><span id="bGardenName">GARDEN 1 — SUNNY PATCH</span><span class="tval" id="bTimeText">100.0s</span></div>
+      <div class="bar"><div class="bar-fill" id="bBarFill"></div></div>
+    </div>
+    <div class="card-pad" style="padding-top:6px">
+
+      <div class="growth" id="growthRow" aria-label="Flower growth">
+        <div class="gstage" data-stage="0"><div class="ge">🌱</div><div class="gl">Seed</div></div>
+        <div class="gstage" data-stage="1"><div class="ge">🌿</div><div class="gl">Sprout</div></div>
+        <div class="gstage" data-stage="2"><div class="ge">🪴</div><div class="gl">Growing</div></div>
+        <div class="gstage" data-stage="3"><div class="ge">🌷</div><div class="gl">Bud</div></div>
+        <div class="gstage" data-stage="4"><div class="ge">🌸</div><div class="gl">Bloom!</div></div>
+      </div>
+
+      <div class="chain" id="bChain" aria-label="Your word path"></div>
+
+      <div class="board-label">Your word — tap a gap to plant the letter</div>
+      <div class="word-board" id="bBoard"></div>
+
+      <div class="board-label" style="color:var(--pink)">Pick a letter to plant</div>
+      <div class="tray" id="bTray" aria-label="Letter tray"></div>
+      <div class="branch-note" id="bBranch"></div>
+
+      <div class="points-pop" id="bPointsPop"></div>
+      <div class="feedback" id="bFeedback" aria-live="polite"></div>
+
+      <div class="controls">
+        <button class="btn-ghost" id="bHintBtn" type="button">💡 Hint −20 ☀️</button>
+        <button class="btn-ghost" id="bUndoBtn" type="button">↩ Undo step</button>
+        <button class="btn-ghost" id="bShuffleBtn" type="button">🔀 New letters</button>
+        <button class="btn-ghost" id="bRestartBtn" type="button">↺ Restart garden</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCRAMBLE MODE ============ -->
+  <section class="card hidden" id="panelScramble">
+    <div class="timer-wrap">
+      <div class="timer-meta"><span id="sWordCounter">PRESS START — 5 LEVELS, 4 WORDS EACH</span><span class="tval" id="sTimeText">20.0s</span></div>
+      <div class="bar"><div class="bar-fill" id="sBarFill"></div></div>
+    </div>
+    <div class="card-pad" style="padding-top:8px">
+      <div id="sIdle">
+        <div style="text-align:center;padding:10px 4px 4px">
+          <div style="font-size:32px" aria-hidden="true">🔤 🏃‍♂️ 💨</div>
+          <p style="color:var(--muted);font-size:15.5px;line-height:1.55;max-width:480px;margin:10px auto 16px">Letters are jumbled and the clock is ticking. Read the clue, rebuild the word, and race from 4-letter words to 8-letter ones. Wrong answers cost 3 seconds!</p>
+          <button class="btn-primary btn-yellow" id="sStartBtn" type="button" style="width:100%">▶ &nbsp;Start Scramble Sprint</button>
+        </div>
+      </div>
+      <div id="sPlay" class="hidden">
+        <div class="progress-dots" id="sDots"></div>
+        <div class="clue-box">
+          <div class="clue-label">💡 Clue</div>
+          <div class="clue" id="sClueText">—</div>
+          <div class="hint-reveal" id="sHintReveal"></div>
+        </div>
+        <div class="tiles" id="sTiles" aria-label="Scrambled letters"></div>
+        <div class="answer-label">Your answer — tap a letter to remove it</div>
+        <div class="answer-slots" id="sSlots"></div>
+        <div class="points-pop" id="sPointsPop"></div>
+        <div class="feedback" id="sFeedback" aria-live="polite"></div>
+        <div class="controls">
+          <button class="btn-ghost" id="sShuffleBtn" type="button">🔀 Shuffle</button>
+          <button class="btn-ghost" id="sHintBtn" type="button">💡 Hint −20 ☀️</button>
+          <button class="btn-ghost" id="sClearBtn" type="button">⌫ Clear</button>
+          <button class="btn-ghost" id="sSkipBtn" type="button">Skip ⏭</button>
+        </div>
+        <div class="controls">
+          <button class="btn-primary btn-yellow" id="sCheckBtn" type="button">✓ &nbsp;Check Answer</button>
+          <button class="btn-ghost" id="sRestartBtn" type="button">↺ Restart</button>
+        </div>
+        <p class="kbd-hint">Keyboard works too: type letters, <kbd>Backspace</kbd> to delete, <kbd>Enter</kbd> to check.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="top-actions">
+    <button class="icon-btn" id="soundBtn" type="button" aria-label="Toggle sound">🔊 Sound</button>
+    <button class="icon-btn" id="resetAllBtn" type="button">↺ Restart whole game</button>
+  </div>
+</div>
+
+<!-- OVERLAY -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="big-emoji" id="ovEmoji">🌸</div>
+    <h2 id="ovTitle">It Bloomed!</h2>
+    <p id="ovText"></p>
+    <div class="rating hidden" id="ovRating"></div>
+    <div class="end-stats hidden" id="ovStats">
+      <div><label>Final score</label><strong id="ovScore">0</strong></div>
+      <div><label id="ovSolvedLabel">Words grown</label><strong id="ovSolved">0</strong></div>
+      <div><label>Sun left ☀️</label><strong id="ovSun">0</strong></div>
+      <div><label>Accuracy</label><strong id="ovAccuracy">0%</strong></div>
+    </div>
+    <div class="bonus" id="ovBonus"></div>
+    <button class="btn-primary" id="ovBtn" type="button" style="width:100%">Next →</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  function $(id){ return document.getElementById(id); }
+
+  /* ================= Shared ================= */
+  var mode = "bloom";
+  var sun = 60;
+  var best = 0;
+  try { best = parseInt(localStorage.getItem("wordBloomBest") || localStorage.getItem("scrambleSprintBest") || "0", 10) || 0; } catch(e){ best = 0; }
+  var soundOn = true;
+  var scoreVal=$("scoreVal"), levelVal=$("levelVal"), levelLabel=$("levelLabel"), sunVal=$("sunVal"), bestVal=$("bestVal");
+  bestVal.textContent = best.toLocaleString();
+
+  var actx = null;
+  function beep(freq, dur, type, vol, when){
+    if(!soundOn) return;
+    try{
+      if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if(actx.state === "suspended") actx.resume();
+      var t = actx.currentTime + (when||0);
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = type||"sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol||0.12, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t); o.stop(t + dur);
+    }catch(e){}
+  }
+  function sndGood(){ beep(660,.12,"sine",.12,0); beep(880,.18,"sine",.12,.09); }
+  function sndBad(){ beep(160,.22,"sawtooth",.07,0); }
+  function sndFanfare(){ beep(523,.12,"triangle",.13,0); beep(659,.12,"triangle",.13,.1); beep(784,.12,"triangle",.13,.2); beep(1046,.25,"triangle",.13,.3); }
+  function sndTick(){ beep(1000,.05,"square",.04,0); }
+
+  function shuffleArr(a){
+    var arr = a.slice();
+    for(var i=arr.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=arr[i]; arr[i]=arr[j]; arr[j]=t; }
+    return arr;
+  }
+  function showPoints(el, text){
+    el.innerHTML = "";
+    var s = document.createElement("span");
+    s.textContent = text;
+    el.appendChild(s);
+    setTimeout(function(){ if(s.parentNode) s.parentNode.removeChild(s); }, 1050);
+  }
+  function confettiBurst(){
+    var colors = ["#ffc526","#14713f","#e75480","#ff5a3c","#ff9d1c"];
+    for(var i=0;i<36;i++){
+      var c = document.createElement("div");
+      c.className = "confetti";
+      c.style.left = Math.random()*100 + "vw";
+      c.style.background = colors[i % colors.length];
+      c.style.width = (6 + Math.random()*7) + "px";
+      c.style.height = (8 + Math.random()*9) + "px";
+      c.style.animationDuration = (1.4 + Math.random()*1.4) + "s";
+      c.style.animationDelay = (Math.random()*0.25) + "s";
+      document.body.appendChild(c);
+      (function(el){ setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 3400); })(c);
+    }
+  }
+
+  /* ================= Overlay ================= */
+  var ovCallback = null;
+  function showOverlay(o){
+    $("ovEmoji").textContent = o.emoji;
+    $("ovTitle").textContent = o.title;
+    $("ovText").textContent = o.text;
+    $("ovBonus").textContent = o.bonus || "";
+    $("ovBtn").textContent = o.btn || "Next →";
+    if(o.stats){
+      $("ovStats").classList.remove("hidden");
+      $("ovScore").textContent = o.stats.score;
+      $("ovSolvedLabel").textContent = o.stats.solvedLabel;
+      $("ovSolved").textContent = o.stats.solved;
+      $("ovSun").textContent = o.stats.sun;
+      $("ovAccuracy").textContent = o.stats.accuracy;
+    } else { $("ovStats").classList.add("hidden"); }
+    if(o.rating){ $("ovRating").textContent = o.rating; $("ovRating").classList.remove("hidden"); }
+    else { $("ovRating").classList.add("hidden"); }
+    ovCallback = o.onBtn || null;
+    $("overlay").classList.add("show");
+  }
+  $("ovBtn").addEventListener("click", function(){ $("overlay").classList.remove("show"); if(ovCallback) ovCallback(); });
+
+  /* ================= Stats ================= */
+  function activeScore(){ return mode === "bloom" ? (B ? B.score : 0) : (S ? S.score : 0); }
+  function updateStats(){
+    var sc = activeScore();
+    scoreVal.textContent = sc.toLocaleString();
+    sunVal.textContent = sun;
+    if(mode === "bloom"){
+      levelLabel.textContent = "Garden";
+      levelVal.textContent = B ? ((B.garden+1) + " / " + GARDENS.length) : "1 / 5";
+    } else {
+      levelLabel.textContent = "Level";
+      levelVal.textContent = S ? ((S.level+1) + " / 5") : "—";
+    }
+    if(sc > best){
+      best = sc; bestVal.textContent = best.toLocaleString();
+      try{ localStorage.setItem("wordBloomBest", String(best)); }catch(e){}
+    }
+  }
+
+  /* ================================================================
+     BLOOM CHAIN — dictionary & gardens
+     ================================================================ */
+  var DICT = new Set(("AT IN AN GO BE TO ON OR WE ME HE SO NO UP DO " +
+  "CAT BAT HAT RAT MAT PAT SAT FAT EAT OAT ACT ANT ART ATE CAN CAB CAP CAR COT CUT CUE " +
+  "PIN SIN WIN TIN BIN DIN FIN INK AND ANY ASH PAN FAN MAN VAN TAN RAN " +
+  "GOT GOD GET BET BEE BEG BED WEB WET MET MEN TEN TOP TOY TOT POT HOT NOT LOT DOT ROT " +
+  "DOG SUN RUN FUN PIG BIG DIG FIG PUP CUP MAP TAP NAP LAP " +
+  "CART CAST CATS CHAT COAT SCAT BATH BATS HATS RATS MATS EATS ACTS ARTS ANTS PANS FANS VANS CANS " +
+  "CANE CONE PANE PINT PINS PINE SINE SING WING WINS WINE LINE DINE FINE MINE WIND KIND FIND MIND " +
+  "GOAT GOAD GOLD GOLF GOAL COAL BEAT BEET BEST BEER BEES FEAT HEAT SEAT MEAT NEAT " +
+  "BEAST EAST FEAST LEAST YEAST CARTS CHART MART PART DART TART " +
+  "STOP STEP STAR STAG STAB SPIN SPUN SPOT SPAT PLAN PLANE CANOE " +
+  "FORK FORKS PORK WORK WORD WORM WORN CORN BORN HORN CARE DARE FARE MARE RARE WARE CARS BARS " +
+  "RAIN PAIN MAIN GAIN TRAIN BRAIN TRAIL TRIAL SNAIL SAIL SAILS TAIL TAILS " +
+  "BOOK COOK LOOK TOOK BOOT ROOT BOAT MOAT GLOAT " +
+  "CAKE BAKE LAKE MAKE TAKE WAKE CAKES LAKES MAKES TAKES WAKES BAKES " +
+  "TREE FREE TREES FLEET FLEE FLED FLEA TEAS " +
+  "CHART CHARTS CASTS COATS BATHS PANEL PANELS CANOE CANOES SPINE SPINES SINES PINTS " +
+  "GOATS GOADS GLOATS BEASTS FEASTS STOPS SPINS SPOTS PLANT PLANTS PLANES BRAINS TRAINS TRAILS SNAILS " +
+  "START STARTS SMART CHAIN CHAINS CHAIR CHAIRS HEART HEARTS EARTH EARTHS PARTS DARTS PATHS MATHS " +
+  "STRAIN STRAINS PLAIN PLAINS GRANT GRANTS SNAKE SNAKES SHAKE SHAKES STAKE STAKES STEAK STEAKS BREAK BREAKS " +
+  "FLOWER FLOWERS GARDEN GARDENS BLOOM BLOOMS SEEDS WATER WATERS " +
+  "PLANET PLANETS").split(/\s+/));
+
+  var GARDENS = [
+    { name:"Sunny Patch",   start:"AT", target:6, time:100 },
+    { name:"Pine Hollow",   start:"IN", target:6, time:100 },
+    { name:"Canoe Creek",   start:"AN", target:6, time:110 },
+    { name:"Goat Meadow",   start:"GO", target:6, time:110 },
+    { name:"Beast Blossom", start:"BE", target:6, time:120 }
+  ];
+
+  function insertAt(word, pos, ch){ return word.slice(0,pos) + ch + word.slice(pos); }
+  function validNext(word){
+    var out = [], seen = {};
+    var ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    for(var p=0;p<=word.length;p++){
+      for(var c=0;c<26;c++){
+        var w = insertAt(word, p, ABC[c]);
+        if(DICT.has(w) && !seen[w]){ seen[w]=1; out.push({word:w, pos:p, ch:ABC[c]}); }
+      }
+    }
+    return out;
+  }
+  var growMemo = {};
+  function canGrow(word, target){
+    if(word.length >= target) return true;
+    var key = word + "|" + target;
+    if(growMemo[key] !== undefined) return growMemo[key];
+    growMemo[key] = false;
+    var nx = validNext(word);
+    for(var i=0;i<nx.length;i++){ if(canGrow(nx[i].word, target)){ growMemo[key] = true; return true; } }
+    growMemo[key] = false;
+    return false;
+  }
+  function goodNext(word, target){
+    return validNext(word).filter(function(m){ return canGrow(m.word, target); });
+  }
+
+  var B = null;
+  var bFeedback=$("bFeedback"), bBoard=$("bBoard"), bTray=$("bTray"), bChain=$("bChain"),
+      bBranch=$("bBranch"), bTimeText=$("bTimeText"), bBarFill=$("bBarFill"),
+      bPointsPop=$("bPointsPop"), bHintBtn=$("bHintBtn");
+
+  function newBloom(){
+    B = { garden:0, chain:[GARDENS[0].start], score:0, sel:null, tray:[], hintMove:null,
+          timeLeft:GARDENS[0].time, timeTotal:GARDENS[0].time, resolving:false, lastTickSec:-1,
+          moves:0, tries:0, bloomedCount:0 };
+    startGarden(0);
+  }
+  function curWord(){ return B.chain[B.chain.length-1]; }
+  function curGarden(){ return GARDENS[B.garden]; }
+
+  function startGarden(idx){
+    B.garden = idx;
+    B.chain = [GARDENS[idx].start];
+    B.sel = null; B.hintMove = null; B.resolving = false; B.lastTickSec = -1;
+    B.timeTotal = GARDENS[idx].time; B.timeLeft = B.timeTotal;
+    $("bGardenName").textContent = "GARDEN " + (idx+1) + " — " + GARDENS[idx].name.toUpperCase() + " · GROW TO " + GARDENS[idx].target + " LETTERS";
+    bFeedback.textContent = "Your seed is “" + GARDENS[idx].start + "”. Pick a letter below, then tap a gap to plant it!";
+    bFeedback.className = "feedback";
+    genTray();
+    renderBloom(); updateStats(); updateBloomTimerUI();
+  }
+
+  function genTray(){
+    var word = curWord(), target = curGarden().target;
+    var good = goodNext(word, target);
+    var goodLetters = [];
+    good.forEach(function(m){ if(goodLetters.indexOf(m.ch) < 0) goodLetters.push(m.ch); });
+    goodLetters = shuffleArr(goodLetters).slice(0,3);
+    var tray = goodLetters.slice();
+    var ABC = shuffleArr("ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""));
+    for(var i=0;i<ABC.length && tray.length<5;i++){
+      var ch = ABC[i];
+      if(tray.indexOf(ch) >= 0) continue;
+      var makes = false;
+      for(var p=0;p<=word.length;p++){ if(DICT.has(insertAt(word,p,ch))){ makes = true; break; } }
+      if(!makes) tray.push(ch);
+    }
+    B.tray = shuffleArr(tray);
+    B.sel = null; B.hintMove = null;
+  }
+
+  function renderBloom(){
+    var steps = B.chain.length - 1;
+    var stages = document.querySelectorAll("#growthRow .gstage");
+    for(var si=0; si<stages.length; si++){
+      stages[si].className = "gstage" + (si === steps ? " on" : (si < steps ? " done" : ""));
+    }
+    bChain.innerHTML = "";
+    B.chain.forEach(function(w, i){
+      if(i>0){
+        var a = document.createElement("span"); a.className="arr"; a.textContent="→"; bChain.appendChild(a);
+      }
+      var s = document.createElement("span");
+      s.className = "cw" + (i === B.chain.length-1 ? " cur" : "");
+      s.textContent = w;
+      bChain.appendChild(s);
+    });
+    bBoard.innerHTML = "";
+    var word = curWord();
+    for(var pos=0; pos<=word.length; pos++){
+      (function(p){
+        var g = document.createElement("button");
+        g.type = "button";
+        g.className = "gap" + (B.sel ? " ready" : "") + (B.hintMove && B.hintMove.pos === p ? " hinted" : "");
+        g.textContent = "+";
+        g.setAttribute("aria-label", "Plant letter at position " + (p+1));
+        g.addEventListener("click", function(){ tryPlant(p); });
+        bBoard.appendChild(g);
+      })(pos);
+      if(pos < word.length){
+        var t = document.createElement("div");
+        t.className = "wtile"; t.textContent = word[pos];
+        bBoard.appendChild(t);
+      }
+    }
+    bTray.innerHTML = "";
+    B.tray.forEach(function(ch){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "ltile" + (B.sel === ch ? " sel" : "") + (B.hintMove && B.hintMove.ch === ch ? " hinted" : "");
+      b.textContent = ch;
+      b.setAttribute("aria-label", "Letter " + ch);
+      b.addEventListener("click", function(){
+        B.sel = (B.sel === ch) ? null : ch;
+        if(B.sel) beep(500,.05,"sine",.05,0);
+        renderBloom();
+      });
+      bTray.appendChild(b);
+    });
+    var good = goodNext(word, curGarden().target);
+    var uniq = {};
+    good.forEach(function(m){ uniq[m.word]=1; });
+    var n = Object.keys(uniq).length;
+    if(word.length >= curGarden().target){
+      bBranch.innerHTML = "🌸 Fully grown!";
+    } else if(n === 0){
+      bBranch.innerHTML = "🍂 This branch is a <b>dead end</b> — tap ↩ Undo step to try another way.";
+    } else {
+      bBranch.innerHTML = "🌿 Branch choice: <b>" + n + " way" + (n===1?"":"s") + "</b> to grow from “" + word + "” — which path will you take?";
+    }
+    $("bUndoBtn").disabled = B.chain.length <= 1;
+  }
+
+  function tryPlant(pos){
+    if(!B || B.resolving) return;
+    if(!B.sel){
+      bFeedback.textContent = "Pick a letter from the tray first, then tap a gap! 👇";
+      bFeedback.className = "feedback bad";
+      return;
+    }
+    var word = curWord();
+    var cand = insertAt(word, pos, B.sel);
+    B.tries++;
+    if(DICT.has(cand)){
+      B.resolving = true;
+      B.chain.push(cand);
+      B.moves++;
+      var pts = 100 + (B.chain.length-1) * 10;
+      B.score += pts;
+      sun += 15;
+      bFeedback.textContent = "🌿 “" + cand + "” is a real word! +" + pts + " pts, +15 ☀️";
+      bFeedback.className = "feedback good";
+      showPoints(bPointsPop, "+" + pts + " pts");
+      sndGood();
+      updateStats();
+      if(cand.length >= curGarden().target){
+        B.bloomedCount++;
+        renderBloom();
+        setTimeout(bloomGarden, 650);
+      } else {
+        genTray();
+        renderBloom();
+        setTimeout(function(){ B.resolving = false; }, 250);
+      }
+    } else {
+      B.timeLeft = Math.max(0, B.timeLeft - 3);
+      bFeedback.textContent = "“" + cand + "” isn't a word — the seed didn't take. (−3s) Try another gap or letter!";
+      bFeedback.className = "feedback bad";
+      sndBad();
+      bBoard.classList.remove("shake"); void bBoard.offsetWidth; bBoard.classList.add("shake");
+      updateBloomTimerUI();
+      if(B.timeLeft <= 0) bloomTimeout();
+    }
+  }
+
+  function bloomGarden(){
+    var timeBonus = Math.round(B.timeLeft) * 2;
+    var gardenBonus = 200 + timeBonus;
+    B.score += gardenBonus;
+    sun += 30;
+    updateStats();
+    sndFanfare(); confettiBurst();
+    var path = B.chain.join(" → ");
+    if(B.garden >= GARDENS.length - 1){
+      var acc = B.tries ? Math.round(B.moves / B.tries * 100) : 100;
+      showOverlay({
+        emoji:"🏆", title:"Whole Garden in Bloom!",
+        text:"You grew every garden! Your final path: " + path + ". Five flowers, one very green thumb. 🌸",
+        bonus:"Final bonus +" + gardenBonus + " · Score: " + B.score.toLocaleString(),
+        btn:"↺ Play Bloom Again",
+        rating: B.score >= 2600 ? "⭐⭐⭐ Master Gardener! Brilliant growing." : (B.score >= 1800 ? "⭐⭐ Great growing! Faster blooms earn more sun." : "⭐ Lovely garden — use branch choices and hints to score more!"),
+        stats:{ score:B.score.toLocaleString(), solvedLabel:"Gardens bloomed", solved:B.bloomedCount + " / " + GARDENS.length, sun:sun, accuracy:acc + "%" },
+        onBtn:function(){ newBloom(); }
+      });
+    } else {
+      var nxt = B.garden + 1;
+      showOverlay({
+        emoji:"🌸", title:"It Bloomed!",
+        text:"“" + curWord() + "” burst into flower! Your path: " + path + ". Next garden: " + GARDENS[nxt].name + ", seed word “" + GARDENS[nxt].start + "”.",
+        bonus:"Bloom bonus +" + gardenBonus + " (incl. +" + timeBonus + " time bonus) · +30 ☀️",
+        btn:"Next Garden →",
+        onBtn:function(){ startGarden(nxt); }
+      });
+    }
+  }
+
+  function bloomTimeout(){
+    if(B.resolving) return;
+    B.resolving = true;
+    bFeedback.textContent = "⏰ Out of time — the garden wilted. Restarting this garden…";
+    bFeedback.className = "feedback bad";
+    sndBad();
+    var g = B.garden;
+    setTimeout(function(){ startGarden(g); }, 1400);
+  }
+
+  function updateBloomTimerUI(){
+    var pct = B.timeTotal ? (B.timeLeft / B.timeTotal * 100) : 0;
+    bBarFill.style.width = pct + "%";
+    var danger = B.timeLeft <= 10.05;
+    bBarFill.className = "bar-fill" + (danger ? " danger" : "");
+    bTimeText.textContent = B.timeLeft.toFixed(1) + "s";
+    bTimeText.className = "tval" + (danger ? " danger" : "");
+  }
+
+  bHintBtn.addEventListener("click", function(){
+    if(!B || B.resolving) return;
+    var good = goodNext(curWord(), curGarden().target);
+    if(!good.length){ bFeedback.textContent = "No way forward here — tap ↩ Undo step."; bFeedback.className = "feedback bad"; return; }
+    if(sun < 20){ bFeedback.textContent = "Not enough sun ☀️ — grow a word to earn more!"; bFeedback.className = "feedback bad"; sndBad(); return; }
+    sun -= 20;
+    var m = good[0];
+    B.hintMove = m;
+    var w = curWord();
+    var where = m.pos === 0 ? "at the very front" : (m.pos === w.length ? "at the very end" : "between “" + w[m.pos-1] + "” and “" + w[m.pos] + "”");
+    bFeedback.textContent = "💡 Plant “" + m.ch + "” " + where + " to grow “" + m.word + "”. (−20 ☀️)";
+    bFeedback.className = "feedback";
+    updateStats(); renderBloom();
+  });
+  $("bUndoBtn").addEventListener("click", function(){
+    if(!B || B.resolving || B.chain.length <= 1) return;
+    B.chain.pop();
+    B.score = Math.max(0, B.score - 100);
+    genTray();
+    bFeedback.textContent = "↩ Stepped back to “" + curWord() + "”. Pick a different branch!";
+    bFeedback.className = "feedback";
+    renderBloom(); updateStats();
+  });
+  $("bShuffleBtn").addEventListener("click", function(){
+    if(!B || B.resolving) return;
+    genTray(); renderBloom();
+    bFeedback.textContent = "🔀 Fresh letters in the tray!";
+    bFeedback.className = "feedback";
+  });
+  $("bRestartBtn").addEventListener("click", function(){
+    if(!B) return;
+    startGarden(B.garden);
+  });
+
+  /* ================================================================
+     SCRAMBLE SPRINT (original mode)
+     ================================================================ */
+  var WORDS_PER_LEVEL = 4;
+  var POOLS = [
+    [ {w:"MOON", h:"Earth's companion in the night sky"},{w:"STAR", h:"A tiny light twinkling far, far away"},{w:"CAKE", h:"Sweet treat with candles on a birthday"},{w:"FISH", h:"It swims in water and has fins"},{w:"BOOK", h:"You read its pages to hear a story"},{w:"TREE", h:"It has leaves, branches and a trunk"},{w:"RAIN", h:"Water falling from the clouds"},{w:"FIRE", h:"Hot and bright — it burns wood"} ],
+    [ {w:"APPLE", h:"A fruit that keeps the doctor away"},{w:"OCEAN", h:"Vast salty water covering most of Earth"},{w:"MUSIC", h:"Melodies and rhythms you listen to"},{w:"PIZZA", h:"Cheesy, sliced favourite from Italy"},{w:"TIGER", h:"A big cat with orange and black stripes"},{w:"HOUSE", h:"A building where people live"},{w:"LIGHT", h:"It helps you see in the dark"},{w:"BEACH", h:"Sandy shore next to the sea"} ],
+    [ {w:"PLANET", h:"Earth is one of these, orbiting a star"},{w:"GARDEN", h:"Where flowers and vegetables grow"},{w:"ROCKET", h:"It blasts off into space"},{w:"BANANA", h:"Long yellow fruit monkeys love"},{w:"WINDOW", h:"You look through it in a wall"},{w:"DRAGON", h:"Mythical creature that breathes fire"},{w:"CASTLE", h:"A king's big fortified home"},{w:"BRIDGE", h:"It carries you over a river"} ],
+    [ {w:"JOURNEY", h:"A long trip from one place to another"},{w:"RAINBOW", h:"Colourful arc in the sky after rain"},{w:"DIAMOND", h:"The hardest, most sparkling gem"},{w:"PYRAMID", h:"Huge triangular monument in Egypt"},{w:"CAPTAIN", h:"The leader of a ship or a team"},{w:"VOLCANO", h:"A mountain that erupts with lava"},{w:"BICYCLE", h:"Two-wheeled ride you pedal"},{w:"MYSTERY", h:"Something unknown, waiting to be solved"} ],
+    [ {w:"ELEPHANT", h:"Largest land animal, with a long trunk"},{w:"COMPUTER", h:"The machine you're playing this game on"},{w:"TREASURE", h:"Gold and jewels, hidden away"},{w:"MOUNTAIN", h:"A very tall, rocky peak"},{w:"FIREWORK", h:"It explodes with colour in the night sky"},{w:"KEYBOARD", h:"You press its keys to type"},{w:"SUNSHINE", h:"Warm, bright light from the sun"},{w:"SANDWICH", h:"Lunch held between two slices of bread"},{w:"FOOTBALL", h:"A sport where you kick the ball into a goal"} ]
+  ];
+  var LEVEL_TIME = [20, 20, 22, 25, 30];
+  var LEVEL_NAMES = ["Warm-Up", "Getting Tasty", "Brain Stretch", "Word Warrior", "Final Sprint"];
+
+  var S = null;
+  var sTimeText=$("sTimeText"), sBarFill=$("sBarFill"), sWordCounter=$("sWordCounter"), sDots=$("sDots"),
+      sClue=$("sClueText"), sHintReveal=$("sHintReveal"), sTiles=$("sTiles"), sSlots=$("sSlots"),
+      sFeedback=$("sFeedback"), sPointsPop=$("sPointsPop"), sHintBtn=$("sHintBtn");
+
+  function scrambleWord(word){
+    var letters = word.split("");
+    if(letters.length < 2) return letters;
+    for(var tries=0; tries<30; tries++){
+      var s = shuffleArr(letters);
+      if(s.join("") !== word) return s;
+    }
+    return letters.slice().reverse();
+  }
+  function sCurrent(){ return S.words[S.level][S.wordIdx]; }
+
+  function newScramble(){
+    S = { level:0, words:POOLS.map(function(p){ return shuffleArr(p).slice(0, WORDS_PER_LEVEL); }),
+          wordIdx:0, score:0, streak:0, bestStreak:0, solved:0, checks:0,
+          tiles:[], answer:[], timeTotal:LEVEL_TIME[0], timeLeft:LEVEL_TIME[0],
+          hintUsed:false, resolving:false, lastTickSec:-1, playing:true };
+    $("sIdle").classList.add("hidden");
+    $("sPlay").classList.remove("hidden");
+    startSWord();
+    updateStats();
+  }
+  function startSWord(){
+    var item = sCurrent();
+    S.timeTotal = LEVEL_TIME[S.level];
+    S.timeLeft = S.timeTotal;
+    S.hintUsed = false; S.resolving = false; S.lastTickSec = -1;
+    var letters = scrambleWord(item.w);
+    S.tiles = letters.map(function(ch){ return {ch:ch, used:false, locked:false}; });
+    S.answer = [];
+    sClue.textContent = item.h;
+    sHintReveal.textContent = "";
+    sFeedback.textContent = ""; sFeedback.className = "feedback";
+    sHintBtn.disabled = false;
+    sWordCounter.textContent = "WORD " + (S.wordIdx+1) + " OF " + WORDS_PER_LEVEL + " · LEVEL " + (S.level+1) + " — " + LEVEL_NAMES[S.level].toUpperCase();
+    renderSDots(); renderSTiles(); renderSSlots(); updateStats(); updateSTimerUI();
+  }
+  function renderSDots(){
+    sDots.innerHTML = "";
+    for(var i=0;i<WORDS_PER_LEVEL;i++){
+      var d = document.createElement("span");
+      d.className = "dot" + (i < S.wordIdx ? " done" : (i === S.wordIdx ? " current" : ""));
+      sDots.appendChild(d);
+    }
+  }
+  function renderSTiles(){
+    sTiles.innerHTML = "";
+    sTiles.classList.remove("pop"); void sTiles.offsetWidth; sTiles.classList.add("pop");
+    S.tiles.forEach(function(t, i){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "tile" + (t.used ? " used" : "") + (t.locked ? " locked" : "");
+      b.textContent = t.ch;
+      b.setAttribute("aria-label", "Letter " + t.ch);
+      b.addEventListener("click", function(){ placeSTile(i); });
+      sTiles.appendChild(b);
+    });
+  }
+  function renderSSlots(){
+    var word = sCurrent().w;
+    sSlots.innerHTML = "";
+    for(var i=0;i<word.length;i++){
+      var s = document.createElement("button");
+      s.type = "button";
+      if(i < S.answer.length){
+        var ti = S.answer[i];
+        s.textContent = S.tiles[ti].ch;
+        s.className = "slot filled" + (S.tiles[ti].locked ? " locked" : "");
+        (function(pos, tileIdx){
+          s.addEventListener("click", function(){ if(!S.tiles[tileIdx].locked) removeSAt(pos); });
+        })(i, ti);
+      } else { s.className = "slot"; s.textContent = ""; s.disabled = true; }
+      sSlots.appendChild(s);
+    }
+  }
+  function placeSTile(i){
+    if(!S || S.resolving) return;
+    var t = S.tiles[i];
+    if(t.used || S.answer.length >= sCurrent().w.length) return;
+    t.used = true; S.answer.push(i);
+    beep(440 + S.answer.length*40, .05, "sine", .05, 0);
+    renderSTiles(); renderSSlots();
+  }
+  function removeSAt(pos){
+    if(!S || S.resolving) return;
+    var ti = S.answer[pos];
+    S.tiles[ti].used = false;
+    S.answer.splice(pos,1);
+    renderSTiles(); renderSSlots();
+  }
+  function clearSAnswer(){
+    if(!S || S.resolving) return;
+    S.answer.forEach(function(ti){ if(!S.tiles[ti].locked) S.tiles[ti].used = false; });
+    S.answer = S.answer.filter(function(ti){ return S.tiles[ti].locked; });
+    renderSTiles(); renderSSlots();
+  }
+  function shakeSSlots(){ sSlots.classList.remove("shake"); void sSlots.offsetWidth; sSlots.classList.add("shake"); }
+  function updateSTimerUI(){
+    if(!S) return;
+    var pct = S.timeTotal ? (S.timeLeft / S.timeTotal * 100) : 0;
+    sBarFill.style.width = pct + "%";
+    var danger = S.timeLeft <= 5.05;
+    sBarFill.className = "bar-fill" + (danger ? " danger" : "");
+    sTimeText.textContent = S.timeLeft.toFixed(1) + "s";
+    sTimeText.className = "tval" + (danger ? " danger" : "");
+  }
+  function checkSAnswer(){
+    if(!S || S.resolving) return;
+    var word = sCurrent().w;
+    if(S.answer.length < word.length){
+      sFeedback.textContent = "Fill in all " + word.length + " letters first!";
+      sFeedback.className = "feedback bad"; shakeSSlots(); return;
+    }
+    S.checks++;
+    var guess = S.answer.map(function(ti){ return S.tiles[ti].ch; }).join("");
+    if(guess === word){
+      S.resolving = true;
+      var pts = 100 + Math.round(S.timeLeft) * 5 + S.streak * 10;
+      S.score += pts; S.streak++;
+      S.bestStreak = Math.max(S.bestStreak, S.streak);
+      S.solved++;
+      sFeedback.textContent = "🎉 Correct! That's “" + word + "”";
+      sFeedback.className = "feedback good";
+      showPoints(sPointsPop, "+" + pts + " pts");
+      sndGood(); updateStats();
+      setTimeout(nextSWord, 1100);
+    } else {
+      S.streak = 0;
+      S.timeLeft = Math.max(0, S.timeLeft - 3);
+      sFeedback.textContent = "Not quite — try again! (−3 seconds)";
+      sFeedback.className = "feedback bad";
+      sndBad(); shakeSSlots(); updateStats(); updateSTimerUI();
+      if(S.timeLeft <= 0){ sTimeout(); return; }
+      setTimeout(clearSAnswer, 350);
+    }
+  }
+  function sTimeout(){
+    if(!S || S.resolving) return;
+    S.resolving = true; S.streak = 0;
+    sFeedback.textContent = "⏰ Time's up! The word was “" + sCurrent().w + "”";
+    sFeedback.className = "feedback bad";
+    sndBad(); updateStats();
+    setTimeout(nextSWord, 1500);
+  }
+  function nextSWord(){
+    if(!S) return;
+    S.wordIdx++;
+    if(S.wordIdx < WORDS_PER_LEVEL){ startSWord(); return; }
+    if(S.level >= POOLS.length - 1){ endScramble(); return; }
+    S.score += 200; updateStats();
+    sndFanfare(); confettiBurst();
+    var lvl = S.level;
+    showOverlay({
+      emoji:"🎉", title:"Level " + (lvl+1) + " Complete!",
+      text:"You finished “" + LEVEL_NAMES[lvl] + "”. Next up: Level " + (lvl+2) + " — " + LEVEL_NAMES[lvl+1] + ", with " + POOLS[lvl+1][0].w.length + "-letter words.",
+      bonus:"Level bonus +200 · Score: " + S.score.toLocaleString(),
+      btn:"Next Level →",
+      onBtn:function(){ S.level++; S.wordIdx = 0; startSWord(); }
+    });
+  }
+  function endScramble(){
+    S.playing = false;
+    var total = POOLS.length * WORDS_PER_LEVEL;
+    var acc = S.checks ? Math.round(S.solved / S.checks * 100) : 0;
+    var sc = S.score;
+    sndFanfare(); confettiBurst(); setTimeout(confettiBurst, 350);
+    showOverlay({
+      emoji:"🏆", title:"Scramble Sprint Won!",
+      text:"You cleared all 5 levels. Impressive spelling!",
+      bonus:"Final score: " + sc.toLocaleString(),
+      btn:"↺ Play Again",
+      rating: sc >= 3200 ? "⭐⭐⭐ Word Master! A phenomenal score." : (sc >= 2400 ? "⭐⭐⭐ Brilliant! Fast fingers, sharp brain." : (sc >= 1600 ? "⭐⭐ Great job! More speed tops the chart." : (sc >= 900 ? "⭐ Good effort! Build streaks to score big." : "Keep practising — watch the clues and build streaks!"))),
+      stats:{ score:sc.toLocaleString(), solvedLabel:"Words solved", solved:S.solved + " / " + total, sun:sun, accuracy:acc + "%" },
+      onBtn:function(){ newScramble(); }
+    });
+  }
+
+  $("sStartBtn").addEventListener("click", newScramble);
+  $("sCheckBtn").addEventListener("click", checkSAnswer);
+  $("sRestartBtn").addEventListener("click", newScramble);
+  $("sClearBtn").addEventListener("click", clearSAnswer);
+  $("sSkipBtn").addEventListener("click", function(){
+    if(!S || S.resolving) return;
+    S.resolving = true; S.streak = 0;
+    sFeedback.textContent = "Skipped — the word was “" + sCurrent().w + "”";
+    sFeedback.className = "feedback bad"; updateStats();
+    setTimeout(nextSWord, 900);
+  });
+  $("sShuffleBtn").addEventListener("click", function(){
+    if(!S || S.resolving) return;
+    var freeIdx = [];
+    S.tiles.forEach(function(t,i){ if(!t.used && !t.locked) freeIdx.push(i); });
+    var chars = shuffleArr(freeIdx.map(function(i){ return S.tiles[i].ch; }));
+    freeIdx.forEach(function(idx,k){ S.tiles[idx].ch = chars[k]; });
+    renderSTiles();
+  });
+  sHintBtn.addEventListener("click", function(){
+    if(!S || S.resolving || S.hintUsed) return;
+    if(sun < 20){ sHintReveal.innerHTML = "Not enough <b>sun ☀️</b> — grow words in Bloom Chain to earn more!"; sndBad(); return; }
+    sun -= 20; S.hintUsed = true; sHintBtn.disabled = true;
+    var word = sCurrent().w, first = word.charAt(0);
+    sHintReveal.innerHTML = "The word starts with <b>" + first + "</b> — placed for you. (−20 ☀️)";
+    S.answer.forEach(function(ti){ S.tiles[ti].used = false; S.tiles[ti].locked = false; });
+    S.answer = [];
+    for(var i=0;i<S.tiles.length;i++){
+      if(!S.tiles[i].used && S.tiles[i].ch === first){
+        S.tiles[i].used = true; S.tiles[i].locked = true; S.answer = [i]; break;
+      }
+    }
+    updateStats(); renderSTiles(); renderSSlots();
+  });
+  document.addEventListener("keydown", function(e){
+    if(mode !== "scramble" || !S || !S.playing) return;
+    if($("overlay").classList.contains("show")) return;
+    if($("sPlay").classList.contains("hidden")) return;
+    if(e.key === "Enter"){ e.preventDefault(); checkSAnswer(); return; }
+    if(e.key === "Backspace"){
+      e.preventDefault();
+      for(var i=S.answer.length-1;i>=0;i--){
+        if(!S.tiles[S.answer[i]].locked){ removeSAt(i); break; }
+      }
+      return;
+    }
+    if(/^[a-zA-Z]$/.test(e.key)){
+      var ch = e.key.toUpperCase();
+      for(var j=0;j<S.tiles.length;j++){
+        if(!S.tiles[j].used && S.tiles[j].ch === ch){ placeSTile(j); break; }
+      }
+    }
+  });
+
+  /* ================= Mode switching ================= */
+  function setMode(m){
+    mode = m;
+    $("tabBloom").classList.toggle("active", m === "bloom");
+    $("tabBloom").setAttribute("aria-selected", m === "bloom" ? "true" : "false");
+    $("tabScramble").classList.toggle("active", m === "scramble");
+    $("tabScramble").setAttribute("aria-selected", m === "scramble" ? "true" : "false");
+    $("panelBloom").classList.toggle("hidden", m !== "bloom");
+    $("panelScramble").classList.toggle("hidden", m !== "scramble");
+    updateStats();
+  }
+  $("tabBloom").addEventListener("click", function(){ setMode("bloom"); });
+  $("tabScramble").addEventListener("click", function(){ setMode("scramble"); });
+
+  /* ================= Global timer ================= */
+  setInterval(function(){
+    if($("overlay").classList.contains("show")) return;
+    if(mode === "bloom" && B && !B.resolving){
+      B.timeLeft = Math.max(0, B.timeLeft - 0.1);
+      var sec = Math.ceil(B.timeLeft);
+      if(sec <= 5 && sec >= 1 && sec !== B.lastTickSec){ B.lastTickSec = sec; sndTick(); }
+      updateBloomTimerUI();
+      if(B.timeLeft <= 0) bloomTimeout();
+    }
+    if(mode === "scramble" && S && S.playing && !S.resolving){
+      S.timeLeft = Math.max(0, S.timeLeft - 0.1);
+      var sec2 = Math.ceil(S.timeLeft);
+      if(sec2 <= 5 && sec2 >= 1 && sec2 !== S.lastTickSec){ S.lastTickSec = sec2; sndTick(); }
+      updateSTimerUI();
+      if(S.timeLeft <= 0) sTimeout();
+    }
+  }, 100);
+
+  /* ================= Global controls ================= */
+  $("soundBtn").addEventListener("click", function(){
+    soundOn = !soundOn;
+    this.textContent = soundOn ? "🔊 Sound" : "🔇 Muted";
+    if(soundOn) beep(700,.08,"sine",.1,0);
+  });
+  $("resetAllBtn").addEventListener("click", function(){
+    sun = 60;
+    S = null;
+    $("sIdle").classList.remove("hidden");
+    $("sPlay").classList.add("hidden");
+    sWordCounter.textContent = "PRESS START — 5 LEVELS, 4 WORDS EACH";
+    sTimeText.textContent = "20.0s"; sBarFill.style.width = "100%";
+    newBloom();
+    setMode("bloom");
+  });
+
+  /* ================= Init ================= */
+  newBloom();
+  updateStats();
+})();
+</script>
+</body>
+</html>
