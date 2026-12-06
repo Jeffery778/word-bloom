@@ -1,5 +1,7 @@
 # Word Bloom
 
+![make.fun badge](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01.svg)
+
 An original word game for the make.fun competition "Build a Word Game People Want to Play".
 
 ## How to play
