@@ -1,0 +1,6 @@
+{
+  "title": "Word Bloom",
+  "repo": "https://github.com/Jeffery778/word-bloom",
+  "entry": "game/index.html",
+  "notes": "Original word game with Bloom Chain mode (grow a word by inserting one letter at a time, every step must be a real word) and Scramble Sprint mode."
+}
